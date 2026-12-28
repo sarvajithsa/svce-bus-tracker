@@ -413,7 +413,7 @@ export default function App() {
             <div className="brand-text">
               <div className="brand-title-row">
                 <span className="brand-title">SVCE Bus Tracker</span>
-                <span className="jithus-badge">by Jithus</span>
+                <span className="jithus-badge">by Sarvajith</span>
               </div>
               <div className="brand-status">
                 <span
