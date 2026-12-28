@@ -107,7 +107,7 @@ export default function App() {
     };
   }, []);
 
-  // 2. Fetch all buses initially + subscribe to Supabase Realtime
+  // 2. Fetch all buses initially + Supabase Realtime + 5s live refresh fallback
   useEffect(() => {
     const loadAll = async () => {
       const { data, error } = await supabase.from('bus_locations').select('*');
@@ -122,6 +122,18 @@ export default function App() {
 
     loadAll();
 
+    // Refresh every 5 seconds so "Last updated" always stays live
+    const intervalId = setInterval(loadAll, 5000);
+
+    // Refresh immediately when returning to the app/tab
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        loadAll();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    // Keep Supabase Realtime for instant pushes too
     const channel = supabase
       .channel('bus_locations_live')
       .on(
@@ -139,6 +151,8 @@ export default function App() {
       .subscribe();
 
     return () => {
+      clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(channel);
     };
   }, []);
