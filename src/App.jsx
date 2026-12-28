@@ -85,6 +85,7 @@ export default function App() {
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
+
     // Permanent SVCE Campus Marker
     const svceIcon = L.divIcon({
       html: `<div class="svce-campus-pin">
@@ -107,7 +108,7 @@ export default function App() {
     };
   }, []);
 
-  // 2. Fetch all buses initially + Supabase Realtime + 5s live refresh fallback
+  // 2. Fetch all buses initially + Supabase Realtime + 2s live refresh fallback
   useEffect(() => {
     const loadAll = async () => {
       const { data, error } = await supabase.from('bus_locations').select('*');
@@ -122,8 +123,8 @@ export default function App() {
 
     loadAll();
 
-    // Refresh every 5 seconds so "Last updated" always stays live
-    const intervalId = setInterval(loadAll, 5000);
+    // Refresh every 2 seconds so "Last updated" stays snappy & live
+    const intervalId = setInterval(loadAll, 2000);
 
     // Refresh immediately when returning to the app/tab
     const onVisible = () => {
@@ -367,7 +368,7 @@ export default function App() {
           backgroundTitle: 'SVCE Bus Tracking Live',
           requestPermissions: true,
           stale: false,
-          distanceFilter: 10,
+          distanceFilter: 5,
         },
         (location, error) => {
           if (error) {
@@ -490,16 +491,16 @@ export default function App() {
       </div>
 
       {/* Rounded Bottom Sheet */}
-<div className={`bottom-sheet ${sheetOpen ? '' : 'collapsed'}`}>
-  <div
-    className="sheet-handle-wrap"
-    onClick={() => setSheetOpen((v) => !v)}
-  >
-    <div className="sheet-handle" />
-    <span className="sheet-toggle-label">
-      {sheetOpen ? 'Hide panel to view full map ▼' : 'Show routes & controls ▲'}
-    </span>
-  </div>
+      <div className={`bottom-sheet ${sheetOpen ? '' : 'collapsed'}`}>
+        <div
+          className="sheet-handle-wrap"
+          onClick={() => setSheetOpen((v) => !v)}
+        >
+          <div className="sheet-handle" />
+          <span className="sheet-toggle-label">
+            {sheetOpen ? 'Hide panel to view full map ▼' : 'Show routes & controls ▲'}
+          </span>
+        </div>
 
         {/* Mode Switcher */}
         <div className="mode-switch">
@@ -578,7 +579,7 @@ export default function App() {
                 ).toLocaleTimeString()}`
               : 'No live signal for this route yet'}
           </div>
-           {collegeDistanceInfo && (
+          {collegeDistanceInfo && (
             <div className="info-meta" style={{ color: '#0f172a', fontWeight: 700 }}>
               🎓 <b>{collegeDistanceInfo.km} km to SVCE</b> (~{collegeDistanceInfo.mins} min)
             </div>
