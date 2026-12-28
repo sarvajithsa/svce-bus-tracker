@@ -29,6 +29,7 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
 }
 
 export default function App() {
+  const [mode, setMode] = useState('student'); // 'student' | 'driver'
   const [search, setSearch] = useState('');
   const [selectedNo, setSelectedNo] = useState('36A');
   const [showAll, setShowAll] = useState(true);
@@ -76,7 +77,10 @@ export default function App() {
   useEffect(() => {
     if (mapRef.current) return;
 
-    const map = L.map(mapContainerRef.current).setView(SVCE_COORDS, 12);
+    const map = L.map(mapContainerRef.current, {
+      zoomControl: true,
+    }).setView(SVCE_COORDS, 12);
+
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
@@ -159,13 +163,13 @@ export default function App() {
       } else {
         const shortNo = bus.route_name.split(' ')[1]?.replace('#', '') || '';
         const busIcon = L.divIcon({
-          html: `<div style="display:flex;flex-direction:column;align-items:center;">
-            <span style="font-size:24px;line-height:1;">🚌</span>
-            <span style="background:#0f172a;color:#38bdf8;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;border:1px solid #38bdf8;white-space:nowrap;">${shortNo}</span>
+          html: `<div class="svce-bus-pin">
+            <div class="svce-bus-circle">🚌</div>
+            <span class="svce-bus-label">#${shortNo}</span>
           </div>`,
           className: '',
-          iconSize: [40, 42],
-          iconAnchor: [20, 21],
+          iconSize: [44, 54],
+          iconAnchor: [22, 22],
         });
         busMarkersRef.current[bus.route_name] = L.marker(latLng, { icon: busIcon })
           .addTo(map)
@@ -263,9 +267,9 @@ export default function App() {
         } else {
           myMarkerRef.current = L.circleMarker([lat, lng], {
             radius: 8,
-            fillColor: '#3b82f6',
+            fillColor: '#2563eb',
             color: '#ffffff',
-            weight: 2,
+            weight: 3,
             opacity: 1,
             fillOpacity: 1,
           })
@@ -323,13 +327,12 @@ export default function App() {
         setStatus(`Error: ${error.message}`);
       } else {
         setStatus(
-          `LIVE Route #${selectedRoute.no}: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`
+          `LIVE #${selectedRoute.no}: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`
         );
       }
     };
 
     if (Capacitor.isNativePlatform()) {
-      // Android APK: keeps streaming even when screen is locked
       bgWatcherIdRef.current = await BackgroundGeolocation.addWatcher(
         {
           backgroundMessage: `Sharing live location for ${selectedKey}`,
@@ -349,7 +352,6 @@ export default function App() {
         }
       );
     } else {
-      // Web / PWA: standard browser GPS + Wake Lock
       if (!navigator.geolocation) {
         setStatus('Geolocation is not supported by your browser.');
         return;
@@ -399,118 +401,169 @@ export default function App() {
   }, [currentBus, myCoords]);
 
   return (
-    <div style={{ fontFamily: 'system-ui, sans-serif', height: '100vh', display: 'flex', flexDirection: 'column', background: '#0f172a', color: '#f8fafc' }}>
-      <header style={{ padding: '10px 14px', background: '#1e293b', borderBottom: '1px solid #334155', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <h2 style={{ margin: 0, fontSize: '17px' }}>🚌 SVCE Live Bus Tracker</h2>
-            <div style={{ fontSize: '12px', color: isOnline ? '#94a3b8' : '#f87171' }}>
-              {status} {wakeLockActive ? '• 🔆 Screen Awake' : ''}
+    <div className="app-shell">
+      {/* Full-Screen Leaflet Map */}
+      <div ref={mapContainerRef} className="map-layer" />
+
+      {/* Floating Top Header Pill */}
+      <div className="top-header-wrap">
+        <div className="header-pill">
+          <div className="brand-group">
+            <div className="brand-logo">🚌</div>
+            <div className="brand-text">
+              <div className="brand-title-row">
+                <span className="brand-title">SVCE Bus Tracker</span>
+                <span className="jithus-badge">by Jithus</span>
+              </div>
+              <div className="brand-status">
+                <span
+                  className={`status-dot ${
+                    !isOnline ? 'offline' : isSharing ? 'live' : ''
+                  }`}
+                />
+                <span>
+                  {status}
+                  {wakeLockActive ? ' • Awake' : ''}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="header-actions">
             <button
+              className={`icon-btn ${showAll ? 'active' : ''}`}
               onClick={() => setShowAll((v) => !v)}
-              style={{
-                padding: '6px 10px',
-                borderRadius: '6px',
-                border: '1px solid #475569',
-                background: showAll ? '#6366f1' : '#0f172a',
-                color: '#f8fafc',
-                fontSize: '12px',
-                cursor: 'pointer',
-              }}
+              title="Toggle all active buses"
             >
-              {showAll ? 'Showing All Active' : 'View All Active'}
+              {showAll ? 'All Live' : 'One Bus'}
             </button>
-
             <button
+              className={`icon-btn ${showingMe ? 'active' : ''}`}
               onClick={toggleMyLocation}
-              style={{
-                padding: '6px 10px',
-                borderRadius: '6px',
-                border: '1px solid #475569',
-                background: showingMe ? '#2563eb' : '#0f172a',
-                color: '#f8fafc',
-                fontSize: '12px',
-                cursor: 'pointer',
-              }}
+              title="Show my location"
             >
-              {showingMe ? '📍 My Location ON' : '📍 Show My Location'}
+              📍
             </button>
           </div>
         </div>
+      </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-          <input
-            placeholder="Search stop, area, or bus #..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#f8fafc', fontSize: '13px', minWidth: '180px', flex: 1 }}
-          />
+      {/* Rounded Bottom Sheet */}
+      <div className="bottom-sheet">
+        <div className="sheet-handle" />
 
-          <select
-            value={selectedNo}
-            disabled={isSharing}
-            onChange={(e) => setSelectedNo(e.target.value)}
-            style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#f8fafc', fontSize: '13px', minWidth: '210px', flex: 1 }}
+        {/* Mode Switcher */}
+        <div className="mode-switch">
+          <button
+            className={`mode-btn ${mode === 'student' ? 'active' : ''}`}
+            onClick={() => setMode('student')}
           >
-            {filteredRoutes.map((r) => (
-              <option key={r.no} value={r.no}>
-                #{r.no} — {r.name} {r.time ? `(${r.time})` : ''}
-              </option>
-            ))}
-          </select>
+            Student View
+          </button>
+          <button
+            className={`mode-btn ${mode === 'driver' ? 'active' : ''}`}
+            onClick={() => setMode('driver')}
+          >
+            Driver Share
+          </button>
+        </div>
 
-          {!isSharing ? (
-            <>
-              <input
-                type="password"
-                placeholder="PIN"
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                style={{ width: '68px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #475569', background: '#0f172a', color: '#f8fafc', fontSize: '13px' }}
-              />
-              <button
-                onClick={startSharing}
-                style={{ padding: '7px 12px', borderRadius: '6px', border: 'none', background: '#22c55e', color: '#052e16', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
-              >
-                Start Sharing
-              </button>
-            </>
-          ) : (
+        {/* Search Bar */}
+        <input
+          className="search-input"
+          placeholder="Search stop, area, or bus #..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+
+        {/* Quick Route Chips */}
+        <div className="chips-row">
+          {filteredRoutes.slice(0, 8).map((r) => (
             <button
-              onClick={stopSharing}
-              style={{ padding: '7px 12px', borderRadius: '6px', border: 'none', background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
+              key={r.no}
+              className={`route-chip ${selectedNo === r.no ? 'active' : ''}`}
+              disabled={isSharing}
+              onClick={() => {
+                setSelectedNo(r.no);
+                setShowAll(false);
+              }}
             >
-              Stop Sharing
+              #{r.no}
             </button>
-          )}
+          ))}
         </div>
 
-        <div style={{ fontSize: '11px', color: '#cbd5e1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          <b>Start:</b> {selectedRoute.start} {selectedRoute.time ? `(${selectedRoute.time})` : ''} &nbsp;|&nbsp; <b>Via:</b> {selectedRoute.via}
+        {/* Full Route Dropdown */}
+        <select
+          className="route-select"
+          value={selectedNo}
+          disabled={isSharing}
+          onChange={(e) => setSelectedNo(e.target.value)}
+        >
+          {filteredRoutes.map((r) => (
+            <option key={r.no} value={r.no}>
+              #{r.no} — {r.name} {r.time ? `(${r.time})` : ''}
+            </option>
+          ))}
+        </select>
+
+        {/* Selected Route Live Info Card */}
+        <div className="info-card">
+          <div className="info-top">
+            <span className="info-route">{selectedKey}</span>
+            {distanceInfo && (
+              <span className="eta-pill">
+                {distanceInfo.km} km • ~{distanceInfo.mins} min
+              </span>
+            )}
+          </div>
+          <div className="info-meta">
+            <b>Start:</b> {selectedRoute.start}{' '}
+            {selectedRoute.time ? `(${selectedRoute.time})` : ''} &nbsp;|&nbsp;{' '}
+            <b>Via:</b> {selectedRoute.via}
+          </div>
+          <div className="info-updated">
+            {currentBus
+              ? `Last updated: ${new Date(
+                  currentBus.updated_at
+                ).toLocaleTimeString()}`
+              : 'No live signal for this route yet'}
+          </div>
         </div>
-      </header>
 
-      <div ref={mapContainerRef} style={{ flex: 1, width: '100%' }} />
-
-      <footer style={{ padding: '8px 14px', background: '#1e293b', fontSize: '12px', color: '#cbd5e1', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-        <span>
-          Route: <b>{selectedKey}</b>
-          {distanceInfo && (
-            <span style={{ color: '#38bdf8', marginLeft: '10px' }}>
-              • <b>{distanceInfo.km} km away</b> (~{distanceInfo.mins} min ETA)
-            </span>
-          )}
-        </span>
-        <span>
-          {currentBus
-            ? `Last updated: ${new Date(currentBus.updated_at).toLocaleTimeString()}`
-            : 'No live signal for this route yet'}
-        </span>
-      </footer>
+        {/* Driver Share Controls */}
+        {mode === 'driver' && (
+          <>
+            {isSharing ? (
+              <>
+                <div className="live-banner">
+                  <span className="status-dot live" />
+                  <span>
+                    Background tracking active for #{selectedRoute.no} — safe to
+                    lock screen
+                  </span>
+                </div>
+                <button className="btn-stop" onClick={stopSharing}>
+                  Stop Sharing Live Location
+                </button>
+              </>
+            ) : (
+              <div className="driver-row">
+                <input
+                  className="pin-input"
+                  type="password"
+                  placeholder="PIN"
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                />
+                <button className="btn-start" onClick={startSharing}>
+                  Start Sharing
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
