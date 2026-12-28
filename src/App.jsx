@@ -43,6 +43,7 @@ export default function App() {
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const [showingMe, setShowingMe] = useState(false);
   const [myCoords, setMyCoords] = useState(null);
+  const [nowTick, setNowTick] = useState(Date.now());
 
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
@@ -73,6 +74,22 @@ export default function App() {
         r.via.toLowerCase().includes(q)
     );
   }, [search]);
+
+  const formatAgo = (iso) => {
+    const secs = Math.max(
+      0,
+      Math.floor((nowTick - new Date(iso).getTime()) / 1000)
+    );
+    if (secs < 60) return `${secs}s ago`;
+    const mins = Math.floor(secs / 60);
+    return `${mins}m ${secs % 60}s ago`;
+  };
+
+  // Live 1-second UI clock so "X sec ago" ticks every second (zero API calls)
+  useEffect(() => {
+    const t = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   // 1. Initialize Leaflet Map
   useEffect(() => {
@@ -183,7 +200,9 @@ export default function App() {
     visibleEntries.forEach((bus) => {
       const latLng = [bus.latitude, bus.longitude];
       const timeStr = new Date(bus.updated_at).toLocaleTimeString();
-      const popupHtml = `<b>${bus.route_name}</b><br/>Updated: ${timeStr}`;
+      const popupHtml = `<b>${bus.route_name}</b><br/>Updated: ${timeStr} (${formatAgo(
+        bus.updated_at
+      )})`;
 
       if (busMarkersRef.current[bus.route_name]) {
         busMarkersRef.current[bus.route_name]
@@ -210,7 +229,7 @@ export default function App() {
       const target = buses[selectedKey];
       map.panTo([target.latitude, target.longitude], { animate: true });
     }
-  }, [buses, selectedKey, showAll, isSharing]);
+  }, [buses, selectedKey, showAll, isSharing, nowTick]);
 
   // 4. Online / Offline & Call Resume listeners
   useEffect(() => {
@@ -498,7 +517,9 @@ export default function App() {
         >
           <div className="sheet-handle" />
           <span className="sheet-toggle-label">
-            {sheetOpen ? 'Hide panel to view full map ▼' : 'Show routes & controls ▲'}
+            {sheetOpen
+              ? 'Hide panel to view full map ▼'
+              : 'Show routes & controls ▲'}
           </span>
         </div>
 
@@ -576,12 +597,16 @@ export default function App() {
             {currentBus
               ? `Last updated: ${new Date(
                   currentBus.updated_at
-                ).toLocaleTimeString()}`
+                ).toLocaleTimeString()} • ${formatAgo(currentBus.updated_at)}`
               : 'No live signal for this route yet'}
           </div>
           {collegeDistanceInfo && (
-            <div className="info-meta" style={{ color: '#0f172a', fontWeight: 700 }}>
-              🎓 <b>{collegeDistanceInfo.km} km to SVCE</b> (~{collegeDistanceInfo.mins} min)
+            <div
+              className="info-meta"
+              style={{ color: '#0f172a', fontWeight: 700 }}
+            >
+              🎓 <b>{collegeDistanceInfo.km} km to SVCE</b> (~
+              {collegeDistanceInfo.mins} min)
             </div>
           )}
         </div>
