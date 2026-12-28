@@ -1,0 +1,5 @@
+{
+  "appId": "in.svce.bustracker",
+  "appName": "SVCE Bus Tracker",
+  "webDir": "dist"
+}

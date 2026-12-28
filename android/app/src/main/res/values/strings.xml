@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SVCE Bus Tracker</string>
+    <string name="title_activity_main">SVCE Bus Tracker</string>
+    <string name="package_name">in.svce.bustracker</string>
+    <string name="custom_url_scheme">in.svce.bustracker</string>
+</resources>
