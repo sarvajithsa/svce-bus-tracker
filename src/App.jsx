@@ -85,6 +85,19 @@ export default function App() {
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
+    // Permanent SVCE Campus Marker
+    const svceIcon = L.divIcon({
+      html: `<div class="svce-campus-pin">
+        <div class="svce-campus-circle">🎓</div>
+        <span class="svce-campus-label">SVCE</span>
+      </div>`,
+      className: '',
+      iconSize: [44, 52],
+      iconAnchor: [22, 22],
+    });
+    L.marker(SVCE_COORDS, { icon: svceIcon })
+      .addTo(map)
+      .bindPopup('<b>SVCE Campus</b><br/>Sriperumbudur');
 
     mapRef.current = map;
 
@@ -389,6 +402,7 @@ export default function App() {
   };
 
   const currentBus = buses[selectedKey];
+
   const distanceInfo = useMemo(() => {
     if (!currentBus || !myCoords) return null;
     const km = getDistanceKm(
@@ -400,6 +414,18 @@ export default function App() {
     const mins = Math.max(1, Math.round((km / AVG_SPEED_KMH) * 60));
     return { km: km.toFixed(2), mins };
   }, [currentBus, myCoords]);
+
+  const collegeDistanceInfo = useMemo(() => {
+    if (!currentBus) return null;
+    const km = getDistanceKm(
+      currentBus.latitude,
+      currentBus.longitude,
+      SVCE_COORDS[0],
+      SVCE_COORDS[1]
+    );
+    const mins = Math.max(1, Math.round((km / AVG_SPEED_KMH) * 60));
+    return { km: km.toFixed(2), mins };
+  }, [currentBus]);
 
   return (
     <div className="app-shell">
@@ -538,6 +564,11 @@ export default function App() {
                 ).toLocaleTimeString()}`
               : 'No live signal for this route yet'}
           </div>
+           {collegeDistanceInfo && (
+            <div className="info-meta" style={{ color: '#0f172a', fontWeight: 700 }}>
+              🎓 <b>{collegeDistanceInfo.km} km to SVCE</b> (~{collegeDistanceInfo.mins} min)
+            </div>
+          )}
         </div>
 
         {/* Driver Share Controls */}
