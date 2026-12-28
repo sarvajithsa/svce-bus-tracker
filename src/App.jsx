@@ -30,6 +30,7 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
 
 export default function App() {
   const [mode, setMode] = useState('student'); // 'student' | 'driver'
+  const [sheetOpen, setSheetOpen] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedNo, setSelectedNo] = useState('36A');
   const [showAll, setShowAll] = useState(true);
@@ -449,8 +450,16 @@ export default function App() {
       </div>
 
       {/* Rounded Bottom Sheet */}
-      <div className="bottom-sheet">
-        <div className="sheet-handle" />
+<div className={`bottom-sheet ${sheetOpen ? '' : 'collapsed'}`}>
+  <div
+    className="sheet-handle-wrap"
+    onClick={() => setSheetOpen((v) => !v)}
+  >
+    <div className="sheet-handle" />
+    <span className="sheet-toggle-label">
+      {sheetOpen ? 'Hide panel to view full map ▼' : 'Show routes & controls ▲'}
+    </span>
+  </div>
 
         {/* Mode Switcher */}
         <div className="mode-switch">
