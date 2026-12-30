@@ -498,12 +498,12 @@ export default function App() {
           <div className="brand-group">
             <div className="brand-logo-wrap">
               <div className="brand-logo">🚌</div>
-              <span className="brand-logo-tag">Jithus</span>
+              <span className="brand-logo-tag">SVCE</span>
             </div>
             <div className="brand-text">
               <div className="brand-title-row">
                 <span className="brand-title">SVCE Bus Tracker</span>
-                <span className="jithus-badge">by Jithus</span>
+                <span className="jithus-badge">by Sarvajith Sa, ECE</span>
               </div>
               <div className="brand-status">
                 <span
