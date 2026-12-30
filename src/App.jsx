@@ -29,6 +29,9 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
 }
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
+  const [showAbout, setShowAbout] = useState(false);
+
   const [mode, setMode] = useState('student'); // 'student' | 'driver'
   const [sheetOpen, setSheetOpen] = useState(true);
   const [search, setSearch] = useState('');
@@ -55,6 +58,13 @@ export default function App() {
   const wakeLockRef = useRef(null);
   const sessionIdRef = useRef(null);
   const bgWatcherIdRef = useRef(null);
+
+  // Splash screen auto-hide (2.5s)
+  useEffect(() => {
+    if (!showSplash) return;
+    const timer = setTimeout(() => setShowSplash(false), 2500);
+    return () => clearTimeout(timer);
+  }, [showSplash]);
 
   const selectedRoute = useMemo(
     () => BUS_ROUTES.find((r) => r.no === selectedNo) || BUS_ROUTES[0],
@@ -463,6 +473,22 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {/* 2.5s Full-Bleed Splash Screen */}
+      {showSplash && (
+        <div className="splash-overlay">
+          <div className="splash-logo-box">
+            <div className="splash-ring" />
+            <div className="splash-bus-icon">🚌</div>
+            <div className="splash-brand-pill">by Jithus</div>
+          </div>
+          <h1 className="splash-title">SVCE Bus Tracker</h1>
+          <p className="splash-subtitle">by Sarvajith Sa • ECE</p>
+          <div className="splash-loader">
+            <div className="splash-loader-bar" />
+          </div>
+        </div>
+      )}
+
       {/* Full-Screen Leaflet Map */}
       <div ref={mapContainerRef} className="map-layer" />
 
@@ -470,11 +496,14 @@ export default function App() {
       <div className="top-header-wrap">
         <div className="header-pill">
           <div className="brand-group">
-            <div className="brand-logo">🚌</div>
+            <div className="brand-logo-wrap">
+              <div className="brand-logo">🚌</div>
+              <span className="brand-logo-tag">Jithus</span>
+            </div>
             <div className="brand-text">
               <div className="brand-title-row">
                 <span className="brand-title">SVCE Bus Tracker</span>
-                <span className="jithus-badge">by Sarvajith Sa, ECE</span>
+                <span className="jithus-badge">by Jithus</span>
               </div>
               <div className="brand-status">
                 <span
@@ -504,6 +533,14 @@ export default function App() {
               title="Show my location"
             >
               📍
+            </button>
+            <button
+              className="info-circle-btn"
+              onClick={() => setShowAbout(true)}
+              title="About & Creator"
+              aria-label="About & Creator"
+            >
+              i
             </button>
           </div>
         </div>
@@ -644,6 +681,72 @@ export default function App() {
           </>
         )}
       </div>
+
+      {/* About & Creator Modal */}
+      {showAbout && (
+        <div
+          className="modal-backdrop"
+          onClick={() => setShowAbout(false)}
+        >
+          <div
+            className="about-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="about-header">
+              <div className="about-title-wrap">
+                <span className="about-emoji">👨‍💻</span>
+                <div>
+                  <h2 className="about-title">About & Creator</h2>
+                  <p className="about-sub">SVCE Live Bus Tracker</p>
+                </div>
+              </div>
+              <button
+                className="modal-close-btn"
+                onClick={() => setShowAbout(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="about-body">
+              <div className="about-row">
+                <span className="about-label">Creator</span>
+                <span className="about-value">Sarvajith Sa (Jithus)</span>
+              </div>
+              <div className="about-row">
+                <span className="about-label">Department</span>
+                <span className="about-value">
+                  2nd Year, B.E. Electronics &amp; Communication Engineering (ECE),
+                  Sri Venkateswara College of Engineering (SVCE), Sriperumbudur
+                </span>
+              </div>
+              <div className="about-row">
+                <span className="about-label">Purpose</span>
+                <span className="about-value">
+                  Student-built utility for real-time college bus tracking for
+                  SVCE students &amp; faculty.
+                </span>
+              </div>
+
+              <div className="about-note">
+                Location sharing is strictly voluntary and only active during
+                the ride. No personal data is collected. Please do not handle
+                your phone while driving.
+              </div>
+
+              <button
+                className="replay-splash-btn"
+                onClick={() => {
+                  setShowAbout(false);
+                  setShowSplash(true);
+                }}
+              >
+                Replay Loading Logo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
