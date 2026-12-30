@@ -711,7 +711,7 @@ export default function App() {
             <div className="about-body">
               <div className="about-row">
                 <span className="about-label">Creator</span>
-                <span className="about-value">Sarvajith Sa (Jithus)</span>
+                <span className="about-value">Sarvajith Sa</span>
               </div>
               <div className="about-row">
                 <span className="about-label">Department</span>
